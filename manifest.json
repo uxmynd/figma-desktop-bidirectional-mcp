@@ -1,0 +1,17 @@
+{
+    "name": "Design Validator",
+    "id": "1593577503766961325",
+    "api": "1.0.0",
+    "main": "dist/code.js",
+    "ui": "dist/ui.html",
+    "networkAccess": {
+        "allowedDomains": [
+            "http://localhost:3055",
+            "ws://localhost:3055"
+        ]
+    },
+    "documentAccess": "dynamic-page",
+    "editorType": [
+        "figma"
+    ]
+}
