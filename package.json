@@ -1,28 +1,28 @@
 {
-  "name": "figma-design-validator",
+  "name": "figma-mcp-plugin",
   "version": "1.0.0",
-  "description": "Figma plugin to validate designs against standards",
+  "description": "MCP server for Figma with WebSocket bridge",
   "license": "ISC",
+  "main": "dist/server/index.js",
   "scripts": {
-    "build": "webpack --mode=production",
-    "watch": "webpack --mode=development --watch",
-    "lint": "eslint --ext .ts,.tsx src"
+    "build": "npm run build:server && npm run build:plugin",
+    "build:server": "tsc -p tsconfig.server.json",
+    "build:plugin": "tsc -p tsconfig.plugin.json && npm run copy:ui",
+    "copy:ui": "node -e \"require('fs').copyFileSync('plugin/ui.html', 'dist/ui.html')\"",
+    "watch:plugin": "tsc -p tsconfig.plugin.json --watch",
+    "watch:server": "tsc -p tsconfig.server.json --watch",
+    "start:broker": "node dist/server/broker.js",
+    "start:http": "node dist/server/http-bridge.js",
+    "clean": "node -e \"require('fs').rmSync('dist', { recursive: true, force: true })\""
   },
   "dependencies": {
-    "react": "^18.2.0",
-    "react-dom": "^18.2.0"
+    "@modelcontextprotocol/sdk": "^1.0.4",
+    "ws": "^8.18.0"
   },
   "devDependencies": {
     "@figma/plugin-typings": "^1.84.0",
-    "@types/react": "^18.2.0",
-    "@types/react-dom": "^18.2.0",
-    "css-loader": "^6.8.1",
-    "html-inline-script-webpack-plugin": "^3.2.1",
-    "html-webpack-plugin": "^5.5.3",
-    "style-loader": "^3.3.3",
-    "ts-loader": "^9.5.0",
-    "typescript": "^5.2.2",
-    "webpack": "^5.89.0",
-    "webpack-cli": "^5.1.4"
+    "@types/node": "^20.11.0",
+    "@types/ws": "^8.5.10",
+    "typescript": "^5.3.3"
   }
 }

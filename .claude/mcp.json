@@ -1,0 +1,21 @@
+{
+  "mcpServers": {
+    "figma-custom": {
+      "command": "node",
+      "args": ["dist/server/index.js"],
+      "description": "Custom Figma MCP Server - WebSocket bridge to Figma Plugin (our implementation)"
+    },
+    "figma-desktop": {
+      "url": "http://127.0.0.1:3845/mcp",
+      "description": "Official Figma Desktop MCP - Requires Figma Desktop app running"
+    },
+    "figma-console": {
+      "command": "npx",
+      "args": ["-y", "figma-console-mcp@latest"],
+      "env": {
+        "FIGMA_ACCESS_TOKEN": "YOUR_TOKEN_HERE"
+      },
+      "description": "Figma Console MCP - 50+ tools for Figma design extraction and creation"
+    }
+  }
+}

@@ -1,0 +1,256 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <title>Figma MCP Plugin</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+    body {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+      padding: 16px;
+      background: #ffffff;
+    }
+    .status {
+      padding: 12px;
+      border-radius: 6px;
+      margin-bottom: 12px;
+      font-size: 13px;
+    }
+    .status.connected {
+      background: #e8f5e9;
+      color: #2e7d32;
+      border: 1px solid #81c784;
+    }
+    .status.disconnected {
+      background: #ffebee;
+      color: #c62828;
+      border: 1px solid #e57373;
+    }
+    .channel-box {
+      padding: 12px;
+      border-radius: 6px;
+      margin-bottom: 12px;
+      background: #e3f2fd;
+      border: 1px solid #90caf9;
+      display: none;
+    }
+    .channel-id-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .channel-id {
+      font-family: 'Monaco', 'Courier New', monospace;
+      font-size: 18px;
+      font-weight: 700;
+      color: #1565c0;
+      letter-spacing: 1px;
+      user-select: all;
+    }
+    .channel-label {
+      font-size: 11px;
+      color: #666;
+      margin-bottom: 4px;
+    }
+    .btn-copy {
+      padding: 4px 10px;
+      border: 1px solid #90caf9;
+      border-radius: 4px;
+      background: white;
+      color: #1565c0;
+      font-size: 11px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .btn-copy:hover { background: #e3f2fd; }
+    .btn-copy.copied { background: #c8e6c9; border-color: #81c784; color: #2e7d32; }
+    .btn {
+      display: block;
+      width: 100%;
+      padding: 10px 16px;
+      border: none;
+      border-radius: 6px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      margin-bottom: 12px;
+    }
+    .btn-connect {
+      background: #1976d2;
+      color: white;
+    }
+    .btn-connect:hover {
+      background: #1565c0;
+    }
+    .btn-disconnect {
+      background: #e57373;
+      color: white;
+      display: none;
+    }
+    .btn-disconnect:hover {
+      background: #ef5350;
+    }
+    .info {
+      font-size: 12px;
+      color: #666;
+      line-height: 1.5;
+    }
+    h3 {
+      font-size: 14px;
+      margin-bottom: 8px;
+      color: #333;
+    }
+  </style>
+</head>
+<body>
+  <div id="status" class="status disconnected">
+    <strong>Disconnected</strong>
+  </div>
+
+  <div id="channelBox" class="channel-box">
+    <div class="channel-label">CHANNEL ID (share with Claude)</div>
+    <div class="channel-id-row">
+      <div id="channelId" class="channel-id"></div>
+      <button id="copyBtn" class="btn-copy" onclick="copyChannelId()">Copy</button>
+    </div>
+  </div>
+
+  <button id="connectBtn" class="btn btn-connect" onclick="handleConnect()">Connect</button>
+  <button id="disconnectBtn" class="btn btn-disconnect" onclick="handleDisconnect()">Disconnect</button>
+
+  <h3>How to use</h3>
+  <div class="info">
+    <ol style="margin-left: 20px;">
+      <li>Click <strong>Connect</strong> to get a channel ID</li>
+      <li>Tell Claude: <em>"join channel [ID]"</em></li>
+      <li>Claude can now interact with Figma</li>
+    </ol>
+  </div>
+
+  <script>
+    var ws = null;
+    var channelId = null;
+
+    function generateChannelId() {
+      var chars = 'abcdefghijklmnopqrstuvwxyz0123456789';
+      var id = 'figma-';
+      for (var i = 0; i < 5; i++) {
+        id += chars.charAt(Math.floor(Math.random() * chars.length));
+      }
+      return id;
+    }
+
+    function updateUI(connected) {
+      var statusEl = document.getElementById('status');
+      var channelBox = document.getElementById('channelBox');
+      var connectBtn = document.getElementById('connectBtn');
+      var disconnectBtn = document.getElementById('disconnectBtn');
+
+      if (connected) {
+        statusEl.className = 'status connected';
+        statusEl.innerHTML = '<strong>Connected</strong>';
+        channelBox.style.display = 'block';
+        document.getElementById('channelId').textContent = channelId;
+        connectBtn.style.display = 'none';
+        disconnectBtn.style.display = 'block';
+      } else {
+        statusEl.className = 'status disconnected';
+        statusEl.innerHTML = '<strong>Disconnected</strong>';
+        channelBox.style.display = 'none';
+        connectBtn.style.display = 'block';
+        disconnectBtn.style.display = 'none';
+      }
+    }
+
+    function handleConnect() {
+      channelId = generateChannelId();
+      console.log('Connecting with channel: ' + channelId);
+
+      try {
+        ws = new WebSocket('ws://localhost:3055');
+      } catch (e) {
+        console.error('Failed to create WebSocket:', e);
+        return;
+      }
+
+      ws.onopen = function() {
+        console.log('WebSocket connected, joining channel: ' + channelId);
+
+        ws.send(JSON.stringify({
+          type: 'client-identify',
+          clientType: 'figma-plugin',
+          channel: channelId
+        }));
+
+        updateUI(true);
+      };
+
+      ws.onmessage = function(event) {
+        var message = JSON.parse(event.data);
+
+        if (message.command) {
+          parent.postMessage({
+            pluginMessage: {
+              type: 'websocket-command',
+              id: message.id,
+              command: message.command,
+              params: message.params
+            }
+          }, '*');
+        }
+      };
+
+      ws.onclose = function() {
+        console.log('WebSocket disconnected');
+        updateUI(false);
+      };
+
+      ws.onerror = function(error) {
+        console.error('WebSocket error:', error);
+      };
+    }
+
+    function copyChannelId() {
+      if (!channelId) return;
+      var el = document.createElement('textarea');
+      el.value = channelId;
+      document.body.appendChild(el);
+      el.select();
+      document.execCommand('copy');
+      document.body.removeChild(el);
+      var btn = document.getElementById('copyBtn');
+      btn.textContent = 'Copied!';
+      btn.className = 'btn-copy copied';
+      setTimeout(function() { btn.textContent = 'Copy'; btn.className = 'btn-copy'; }, 2000);
+    }
+
+    function handleDisconnect() {
+      if (ws) {
+        ws.close();
+        ws = null;
+      }
+      channelId = null;
+      updateUI(false);
+    }
+
+    // Listen for responses from plugin code
+    window.onmessage = function(event) {
+      if (event.data.pluginMessage && event.data.pluginMessage.type === 'websocket-response') {
+        if (ws && ws.readyState === WebSocket.OPEN) {
+          var msg = event.data.pluginMessage;
+          ws.send(JSON.stringify({
+            id: msg.id,
+            success: msg.success,
+            result: msg.result,
+            error: msg.error
+          }));
+        }
+      }
+    };
+  </script>
+</body>
+</html>

@@ -1,0 +1,11 @@
+{
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "target": "ES6",
+    "outDir": "./dist",
+    "rootDir": "./plugin",
+    "lib": ["ES2015", "DOM"],
+    "types": ["@figma/plugin-typings"]
+  },
+  "include": ["plugin/**/*"]
+}
